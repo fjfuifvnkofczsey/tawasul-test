@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تواصل - تطبيق اجتماعي</title>
+  <style>
+    :root {
+      --primary: #1877f2;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #050505;
+      --muted: #65676b;
+      --border: #dddfe2;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 68px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo { font-size: 22px; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+    .badge {
+      background: #e41e3f;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 99px;
+      margin-right: 4px;
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .page { display: none; flex-direction: column; gap: 10px; }
+    .page.active { display: flex; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      background: #f5f6f7;
+    }
+    textarea { resize: none; min-height: 70px; }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn.secondary { background: #e4e6eb; color: var(--text); }
+    .btn:active { transform: scale(0.98); }
+    .post-img { width: 100%; border-radius: 10px; margin-top: 8px; max-height: 360px; object-fit: cover; }
+    .post-actions {
+      display: flex;
+      justify-content: space-around;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin: 10px 0 8px;
+      padding: 6px 0;
+    }
+    .action-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .action-btn.liked { color: var(--primary); }
+    .comments { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .comment { background: #f0f2f5; padding: 7px 10px; border-radius: 12px; font-size: 13px; }
+    .comment strong { margin-left: 6px; }
+    .meta { font-size: 12px; color: var(--muted); }
+    /* Chat */
+    .chat-box {
+      height: 55vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      background: #f5f6f7;
+      border-radius: 10px;
+    }
+    .msg { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; }
+    .msg.me { align-self: flex-start; background: var(--primary); color: #fff; }
+    .msg.other { align-self: flex-end; background: #fff; border: 1px solid var(--border); }
+    /* Bottom Nav */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 60px;
+      z-index: 30;
+    }
+    nav button {
+      background: none;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--primary); }
+    nav .icon { font-size: 19px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .stat-box { background: #f0f2f5; padding: 10px; border-radius: 10px; }
+    .stat-box b { display: block; font-size: 18px; color: var(--primary); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">تواصل</div>
+    <div class="meta" id="headerUser">مرحباً، مستخدم</div>
+  </header>
+
+  <main>
+    <!-- 1. الرئيسية (المنشورات) -->
+    <section id="page-feed" class="page active">
+      <div class="card">
+        <textarea id="postText" placeholder="بم تفكر اليوم؟"></textarea>
+        <div class="row" style="margin-top:8px; justify-content:space-between;">
+          <label class="btn secondary" style="font-size:13px;">
+            🖼️ صورة
+            <input type="file" id="postImage" accept="image/*" hidden />
+          </label>
+          <span id="imgName" class="meta"></span>
+          <button class="btn" id="publishBtn">نشر</button>
+        </div>
+      </div>
+      <div id="feedList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <!-- 2. الدردشة -->
+    <section id="page-chat" class="page">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <strong>💬 دردشة المجتمع</strong>
+          <span class="meta">متصل الآن</span>
+        </div>
+        <div id="chatBox" class="chat-box"></div>
+        <form id="chatForm" class="row" style="margin-top:8px;">
+          <input type="text" id="chatInput" placeholder="اكتب رسالة..." autocomplete="off" />
+          <button class="btn" type="submit">إرسال</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. الإشعارات -->
+    <section id="page-notif" class="page">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <strong>🔔 الإشعارات</strong>
+          <button class="btn secondary" id="clearNotif" style="padding:5px 10px; font-size:12px;">مسح الكل</button>
+        </div>
+        <div id="notifList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 4. الملف الشخصي -->
+    <section id="page-profile" class="page">
+      <div class="card" style="text-align:center;">
+        <div class="avatar" id="profileAvatar" style="width:72px; height:72px; font-size:28px; margin:0 auto 10px;">م</div>
+        <h3 id="profileNameView" style="margin:0 0 4px;">مستخدم</h3>
+        <p id="profileBioView" class="meta" style="margin:0 0 12px;">مرحباً بكم في صفحتي الشخصية</p>
+        <div class="stats">
+          <div class="stat-box"><b id="statPosts">0</b>منشور</div>
+          <div class="stat-box"><b id="statLikes">0</b>إعجاب</div>
+          <div class="stat-box"><b id="statMsgs">0</b>رسالة</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>تعديل الملف الشخصي</strong>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+          <input type="text" id="editName" placeholder="اسمك" />
+          <input type="text" id="editBio" placeholder="نبذة قصيرة عنك" />
+          <button class="btn" id="saveProfile">حفظ التعديلات</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" data-tab="feed"><span class="icon">🏠</span>الرئيسية</button>
+    <button data-tab="chat"><span class="icon">💬</span>الدردشة</button>
+    <button data-tab="notif"><span class="icon">🔔</span><span>إشعارات<span id="notifBadge"></span></span></button>
+    <button data-tab="profile"><span class="icon">👤</span>حسابي</button>
+  </nav>
+
+  <script>
+    const STORE_KEY = "tawasul_app_v1";
+
+    const defaultData = {
+      user: { name: "أحمد", bio: "أحب التقنية وتطوير التطبيقات" },
+      posts: [
+        {
+          id: 1,
+          author: "فريق تواصل",
+          text: "أهلاً بك في تطبيق تواصل! يمكنك نشر منشور مع صورة، الإعجاب، التعليق، والدردشة.",
+          image: "",
+          likes: 3,
+          liked: false,
+          time: "الآن",
+          comments: [{ author: "سارة", text: "تصميم مرتب وجميل!" }]
+        }
+      ],
+      messages: [
+        { sender: "الدعم", text: "مرحباً! هذه غرفة الدردشة المباشرة (محلية للتجربة).", me: false, time: "الآن" }
+      ],
+      notifications: [
+        { text: "مرحباً بك في تطبيق تواصل 🎉", time: "الآن" }
+      ]
+    };
+
+    let data = JSON.parse(localStorage.getItem(STORE_KEY) || "null") || defaultData;
+    let pendingImage = "";
+
+    function save() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function addNotif(text) {
+      data.notifications.unshift({ text, time: new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" }) });
+      if (data.notifications.length > 25) data.notifications.pop();
+      save();
+      renderNotifs();
+    }
+
+    // Tabs
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("page-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Image Upload
+    document.getElementById("postImage").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById("imgName").textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = () => { pendingImage = reader.result; };
+      reader.readAsDataURL(file);
+    });
+
+    // Publish Post
+    document.getElementById("publishBtn").addEventListener("click", () => {
+      const text = document.getElementById("postText").value.trim();
+      if (!text && !pendingImage) return;
+      data.posts.unshift({
+        id: Date.now(),
+        author: data.user.name,
+        text,
+        image: pendingImage,
+        likes: 0,
+        liked: false,
+        time: new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" }),
+        comments: []
+      });
+      document.getElementById("postText").value = "";
+      document.getElementById("imgName").textContent = "";
+      document.getElementById("postImage").value = "";
+      pendingImage = "";
+      addNotif(`قمت بنشر منشور جديد`);
+      save();
+      renderAll();
+    });
+
+    function renderFeed() {
+      const list = document.getElementById("feedList");
+      list.innerHTML = "";
+      for (const p of data.posts) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const initial = escapeHtml((p.author || "م")[0]);
+        card.innerHTML = `
+          <div class="row">
+            <div class="avatar">${initial}</div>
+            <div>
+              <strong>${escapeHtml(p.author)}</strong>
+              <div class="meta">${escapeHtml(p.time)}</div>
+            </div>
+          </div>
+          <p style="margin:10px 0 4px; font-size:15px; line-height:1.5;">${escapeHtml(p.text)}</p>
+          ${p.image ? `<img class="post-img" src="${p.image}" alt="صورة" />` : ""}
+          <div class="post-actions">
+            <button class="action-btn ${p.liked ? "liked" : ""}" data-like="${p.id}">
+              👍 أعجبني (${p.likes})
+            </button>
+            <button class="action-btn" data-focus="${p.id}">
+              💬 تعليق (${p.comments.length})
+            </button>
+          </div>
+          <div class="comments">
+            ${p.comments.map(c => `<div class="comment"><strong>${escapeHtml(c.author)}:</strong>${escapeHtml(c.text)}</div>`).join("")}
+            <form class="row" data-comment-form="${p.id}" style="margin-top:4px;">
+              <input type="text" placeholder="اكتب تعليقاً..." required />
+              <button class="btn secondary" type="submit" style="padding:7px 12px;">إرسال</button>
+            </form>
+          </div>
+        `;
+        list.appendChild(card);
+      }
+
+      list.querySelectorAll("[data-like]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = data.posts.find(x => x.id === Number(btn.dataset.like));
+          if (!p) return;
+          p.liked = !p.liked;
+          p.likes += p.liked ? 1 : -1;
+          if (p.liked) addNotif(`أعجبت بمنشور "${p.author}"`);
+          save();
+          renderFeed();
+          renderProfile();
+        });
+      });
+
+      list.querySelectorAll("[data-comment-form]").forEach(form => {
+        form.addEventListener("submit", e => {
+          e.preventDefault();
+          const p = data.posts.find(x => x.id === Number(form.dataset.commentForm));
+          const input = form.querySelector("input");
+          const val = input.value.trim();
+          if (!p || !val) return;
+          p.comments.push({ author: data.user.name, text: val });
+          addNotif(`علّقت على منشور "${p.author}"`);
+          save();
+          renderFeed();
+        });
+      });
+    }
+
+    // Chat
+    document.getElementById("chatForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      data.messages.push({
+        sender: data.user.name,
+        text,
+        me: true,
+        time: new Date().toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" })
+      });
+      input.value = "";
+      save();
+      renderChat();
+      renderProfile();
+    });
+
+    function renderChat() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = "";
+      for (const m of data.messages) {
+        const div = document.createElement("div");
+        div.className = "msg " + (m.me ? "me" : "other");
+        div.innerHTML = `<div style="font-size:11px; opacity:.75;">${escapeHtml(m.sender)} • ${escapeHtml(m.time)}</div><div>${escapeHtml(m.text)}</div>`;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Notifications
+    document.getElementById("clearNotif").addEventListener("click", () => {
+      data.notifications = [];
+      save();
+      renderNotifs();
+    });
+
+    function renderNotifs() {
+      const list = document.getElementById("notifList");
+      const badge = document.getElementById("notifBadge");
+      badge.innerHTML = data.notifications.length ? `<span class="badge">${data.notifications.length}</span>` : "";
+      if (!data.notifications.length) {
+        list.innerHTML = `<div class="meta">لا توجد إشعارات حالياً.</div>`;
+        return;
+      }
+      list.innerHTML = data.notifications.map(n => `
+        <div class="comment"><strong>•</strong> ${escapeHtml(n.text)} <div class="meta">${escapeHtml(n.time)}</div></div>
+      `).join("");
+    }
+
+    // Profile
+    document.getElementById("saveProfile").addEventListener("click", () => {
+      const n = document.getElementById("editName").value.trim();
+      const b = document.getElementById("editBio").value.trim();
+      if (n) data.user.name = n;
+      if (b) data.user.bio = b;
+      save();
+      renderProfile();
+      alert("تم حفظ بياناتك بنجاح!");
+    });
+
+    function renderProfile() {
+      document.getElementById("headerUser").textContent = "مرحباً، " + data.user.name;
+      document.getElementById("profileNameView").textContent = data.user.name;
+      document.getElementById("profileBioView").textContent = data.user.bio;
+      document.getElementById("profileAvatar").textContent = (data.user.name || "م")[0];
+      document.getElementById("editName").value = data.user.name;
+      document.getElementById("editBio").value = data.user.bio;
+      document.getElementById("statPosts").textContent = data.posts.length;
+      document.getElementById("statLikes").textContent = data.posts.reduce((s, p) => s + p.likes, 0);
+      document.getElementById("statMsgs").textContent = data.messages.filter(m => m.me).length;
+    }
+
+    function renderAll() {
+      renderFeed();
+      renderChat();
+      renderNotifs();
+      renderProfile();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
